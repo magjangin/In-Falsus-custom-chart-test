@@ -13,13 +13,18 @@
 **/obj/
 
 # Il2Cpp Dumps & Temporary Decompiled files (too large for git)
-Decompiled/
-Decompiled_Audio/
-Decompiled_Full/
+Decompiled*/
 scratch/
 
-# Logs & temp files
+# Logs, temp files, archives, test artifacts & local tooling
 *.log
 *.tmp
 *.bak
 *.swp
+*.orig
+*.zip
+*.7z
+TestResults/
+Thumbs.db
+.DS_Store
+.claude/

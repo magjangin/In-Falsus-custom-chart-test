@@ -29,7 +29,7 @@ namespace InFalsusMods
     internal static class NewSongProbe
     {
         // 조사가 끝나면 false 로 끌 것
-        public static bool Enabled { get; set; } = true;
+        public static bool Enabled { get; set; } = false;
 
         // 기준으로 자세히 볼 곡
         private const string SampleSlug = "alamode";

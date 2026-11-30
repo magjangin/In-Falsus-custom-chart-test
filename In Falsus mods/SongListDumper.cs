@@ -1,10 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
-using Il2CppInterop.Runtime;
 using MelonLoader;
-using UnityEngine;
-using Il2Cppifapp.Game;
 using Il2Cppifapp.Game.Data;
 using Il2Cppifapp.Game.Scenes;
 
@@ -19,10 +15,14 @@ namespace InFalsusMods
     /// </summary>
     internal static class SongListDumper
     {
+        public static bool Enabled { get; set; } = false;
+
         private static bool _dumped;
 
         public static void Tick(MelonLogger.Instance log)
         {
+            if (!Enabled) return;
+
             // 씬 탐색은 SceneRefs 가 디텍터 틱마다 한 번만 수행한다 (프레임 드랍 방지).
             var scene = SceneRefs.SongSelect;
 
