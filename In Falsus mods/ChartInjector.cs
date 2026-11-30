@@ -34,10 +34,10 @@ namespace InFalsusMods
         public static bool Enabled { get; set; } = true;
 
         /// <summary>게임이 불러오는 원곡 차트를 UserData/InFalsusMods/chart_dump/ 에 텍스트로 떠 둔다 (이미 있으면 건너뜀).</summary>
-        public static bool DumpLoadedCharts { get; set; } = true;
+        public static bool DumpLoadedCharts { get; set; } = false;
 
         /// <summary>곡 선택 화면에서 모든 차트를 한 틱에 하나씩 직접 불러 덤프한다 — 채보 포맷 분석용 전체 자료.</summary>
-        public static bool DumpAllCharts { get; set; } = true;
+        public static bool DumpAllCharts { get; set; } = false;
 
         /// <summary>마지막으로 주입한 커스텀 채보의 마지막 노트 끝(ms). AudioInjector 가 곡 종료 시각을 정할 때 쓴다.</summary>
         public static int LastInjectedEndMs { get; private set; }

@@ -11,10 +11,14 @@ namespace InFalsusMods
     /// </summary>
     internal static class NoteListDumper
     {
+        public static bool Enabled { get; set; } = false;
+
         private static bool _dumpedThisSong;
 
         public static void Tick(MelonLogger.Instance log)
         {
+            if (!Enabled) return;
+
             var player = FindPlayer();
             if (player == null)
             {
@@ -101,7 +105,8 @@ namespace InFalsusMods
             return side switch
             {
                 _CA._rD => "Bottom",
-                _CA._sD => "Bottom",
+                _CA._RD => "Left Outer",
+                _CA._sD => "Right Outer",
                 _CA._SD => "Sky",
                 _CA._QD => "None",
                 _ => side.ToString()

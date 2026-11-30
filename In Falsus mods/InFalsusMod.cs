@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
+using HarmonyLib;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(InFalsusMods.InFalsusMod), "InFalsusMods", "1.0.0", "화영왕")]
+[assembly: MelonInfo(typeof(InFalsusMods.InFalsusMod), "InFalsusMods", "0.1.0-alpha", "화영왕")]
 [assembly: MelonGame("lowiro", "infalsus")]
 
 namespace InFalsusMods
@@ -15,32 +17,72 @@ namespace InFalsusMods
         private const int DetectorIntervalFrames = 10;
 
         private int _frames;
+        private readonly HashSet<string> _failedTicks = new();
 
         public override void OnInitializeMelon()
         {
             // 1. hwa 전용 디렉터리 초기화
             HwaPaths.Init(LoggerInstance);
 
-            // 2. Harmony 패치 일괄 등록 (어셈블리 전체)
+            // 2. Harmony 패치 클래스별 격리 등록 (한 클래스 실패가 다른 패치를 막지 않게 함)
+            ApplyIsolatedHarmonyPatches();
+
+            // 3. 서브시스템 초기화 (개별 격리)
+            SafeInit("JacketHook", () => JacketHook.Init(LoggerInstance));
+            SafeInit("BgmHook", () => BgmHook.Init(LoggerInstance));
+            SafeInit("AudioInjector", () => AudioInjector.Init(HarmonyInstance, LoggerInstance));
+            SafeInit("JacketInjector", () => JacketInjector.Init(HarmonyInstance, LoggerInstance));
+            SafeInit("VideoInjector", () => VideoInjector.Init(LoggerInstance));
+            SafeInit("ChartInjector", () => ChartInjector.Init(LoggerInstance));
+            SafeInit("ResultGuard", () => ResultGuard.Init(LoggerInstance));
+            SafeInit("NewSongInjector", () => NewSongInjector.Init(LoggerInstance));   // 위 둘에 새 곡을 등록하므로 뒤에
+        }
+
+        private void ApplyIsolatedHarmonyPatches()
+        {
+            int ok = 0, fail = 0;
+            foreach (var type in AccessTools.GetTypesFromAssembly(typeof(InFalsusMod).Assembly))
+            {
+                if (!Attribute.IsDefined(type, typeof(HarmonyPatch), inherit: false)) continue;
+
+                try
+                {
+                    HarmonyInstance.CreateClassProcessor(type).Patch();
+                    ok++;
+                }
+                catch (Exception ex)
+                {
+                    fail++;
+                    LoggerInstance.Error($"[InFalsusMod] Harmony 패치 실패 ({type.FullName}): {ex}");
+                }
+            }
+            LoggerInstance.Msg($"[InFalsusMod] Harmony 패치 격리 등록 완료 (성공 {ok}개, 실패 {fail}개)");
+        }
+
+        private void SafeInit(string name, Action action)
+        {
             try
             {
-                HarmonyInstance.PatchAll(typeof(InFalsusMod).Assembly);
-                LoggerInstance.Msg("[InFalsusMod] Harmony 어셈블리 전체 패치 완료");
+                action();
             }
             catch (Exception ex)
             {
-                LoggerInstance.Error($"[InFalsusMod] Harmony 패치 실패: {ex}");
+                LoggerInstance.Error($"[InFalsusMod] {name}.Init 실패: {ex}");
             }
+        }
 
-            // 3. 서브시스템 초기화
-            JacketHook.Init(HarmonyInstance, LoggerInstance);
-            BgmHook.Init(HarmonyInstance, LoggerInstance);
-            AudioInjector.Init(HarmonyInstance, LoggerInstance);
-            JacketInjector.Init(HarmonyInstance, LoggerInstance);
-            VideoInjector.Init(LoggerInstance);
-            ChartInjector.Init(LoggerInstance);
-            ResultGuard.Init(LoggerInstance);
-            NewSongInjector.Init(LoggerInstance);   // 위 둘에 새 곡을 등록하므로 뒤에
+        private void SafeTick(string name, Action action)
+        {
+            if (_failedTicks.Contains(name)) return;
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                _failedTicks.Add(name);
+                LoggerInstance.Error($"[InFalsusMod] {name} 오류 — 이후 호출 중단: {ex}");
+            }
         }
 
         public override void OnUpdate()
@@ -48,30 +90,30 @@ namespace InFalsusMods
             _frames++;
 
             // 매 프레임: 영상 시계를 게임 재생 위치에 맞춘다 (영상이 없으면 즉시 반환)
-            VideoInjector.Update();
+            SafeTick("VideoInjector.Update", VideoInjector.Update);
 
             // 10프레임 주기(약 6Hz): 상태 감지 및 인게임 차트/스토리/오디오/UI 틱
             if (_frames % DetectorIntervalFrames == 0)
             {
-                SceneRefs.Refresh(LoggerInstance);
-                NewSongInjector.Tick(LoggerInstance);   // 곡 데이터를 쓰는 다른 틱보다 먼저
-                ChartInjector.Tick(LoggerInstance);
-                NoteListDumper.Tick(LoggerInstance);
-                StorySkipUnlocker.Tick(LoggerInstance);
-                CharacterUnlocker.Tick(LoggerInstance);
-                JacketHook.Tick(LoggerInstance);
-                BgmHook.Tick(LoggerInstance);
-                AudioInjector.Tick(LoggerInstance);
-                JacketInjector.Tick(LoggerInstance);
-                VideoInjector.Tick(LoggerInstance);
-                FmodProbe.Tick(LoggerInstance);
+                SafeTick("SceneRefs.Refresh", () => SceneRefs.Refresh(LoggerInstance));
+                SafeTick("NewSongInjector.Tick", () => NewSongInjector.Tick(LoggerInstance));   // 곡 데이터를 쓰는 다른 틱보다 먼저
+                SafeTick("ChartInjector.Tick", () => ChartInjector.Tick(LoggerInstance));
+                SafeTick("NoteListDumper.Tick", () => NoteListDumper.Tick(LoggerInstance));
+                SafeTick("StorySkipUnlocker.Tick", () => StorySkipUnlocker.Tick(LoggerInstance));
+                SafeTick("CharacterUnlocker.Tick", () => CharacterUnlocker.Tick(LoggerInstance));
+                SafeTick("JacketHook.Tick", () => JacketHook.Tick(LoggerInstance));
+                SafeTick("BgmHook.Tick", () => BgmHook.Tick(LoggerInstance));
+                SafeTick("AudioInjector.Tick", () => AudioInjector.Tick(LoggerInstance));
+                SafeTick("JacketInjector.Tick", () => JacketInjector.Tick(LoggerInstance));
+                SafeTick("VideoInjector.Tick", () => VideoInjector.Tick(LoggerInstance));
+                SafeTick("FmodProbe.Tick", () => FmodProbe.Tick(LoggerInstance));
             }
 
             // 30프레임 주기(약 2Hz): 무거운 폴링 (곡 목록 덤프)
             if (_frames % PollIntervalFrames == 0)
             {
-                SongListDumper.Tick(LoggerInstance);
-                NewSongProbe.Tick(LoggerInstance);
+                SafeTick("SongListDumper.Tick", () => SongListDumper.Tick(LoggerInstance));
+                SafeTick("NewSongProbe.Tick", () => NewSongProbe.Tick(LoggerInstance));
             }
         }
 
@@ -95,7 +137,7 @@ namespace InFalsusMods
         /// </summary>
         public override void OnSceneWasInitialized(int buildIndex, string sceneName)
         {
-            SceneRefs.Refresh(LoggerInstance);
+            SceneRefs.Refresh(LoggerInstance, forceRetry: true);
         }
     }
 }

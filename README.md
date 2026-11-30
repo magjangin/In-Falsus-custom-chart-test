@@ -1,8 +1,10 @@
 # In Falsus Custom Chart & Modding Framework
 
-**In Falsus** (제작사: lowiro / Arcaea 제작사) 전용 MelonLoader 기반 커스텀 차트 런타임 주입 및 모딩 프로젝트입니다.
+**In Falsus** (제작사: lowiro / Arcaea 제작사) 전용 MelonLoader 기반 커스텀 차트 런타임 주입 및 모딩 프로젝트입니다. (**Pre-alpha WIP `0.1.0-alpha`**, 변경 이력: [CHANGELOG.md](CHANGELOG.md))
 
-난독화(Obfuz)가 적용된 IL2CPP 런타임 환경에서 크래시 위험이 있는 파서 후킹 대신, **로드 완료된 런타임 자료구조를 직접 조작하는 무후킹 주입 경로를 개척**하여 커스텀 차트 및 전체 시스템 모딩을 실측 검증했습니다.
+> **빌드 기준선 안내:** 코드·RVA(`0x537680`)·난독화 심볼 기준선은 Steam Build **25416896 (1.0.4b)**입니다. 현재 게임 설치본은 Build **26151514**로 업데이트되었으며 `MelonLoader\Il2CppAssemblies\` 재생성이 완료되기 전까지 모드 DLL 로컬 빌드는 보류 상태입니다.
+
+난독화(Obfuz)가 적용된 IL2CPP 런타임 환경에서 크래시 위험이 있는 파서 후킹 대신, **로드 완료된 런타임 자료구조 조작과 차트 로더 네이티브 훅(`NativeHook`)**을 결합하여 커스텀 차트·음원·자켓·BGA 및 전체 시스템 모딩을 구현했습니다.
 
 ---
 
@@ -60,11 +62,11 @@
 ## 🛠️ 개발 환경
 
 ```yaml
-게임: In Falsus (lowiro)
+게임: In Falsus (lowiro) — 코드/RVA 기준 Build 25416896 (1.0.4b) / 설치본 Build 26151514
 런타임: Unity 6000.3.9f1 (IL2CPP x64)
 모드로더: MelonLoader 0.7.3 Open-Beta (net6.0)
 인터롭: Il2CppInterop 1.5.1-ci.845
-타깃 프레임워크: net6.0
+타깃 프레임워크: net6.0 (모드) / net8.0 (테스트·SignatureDumper)
 난독화 툴: Obfuz (Il2CppObfuz.Runtime.dll)
 ```
 
@@ -74,15 +76,20 @@
 
 ### 1. 전제 조건
 - .NET 6.0 SDK / .NET 8.0 SDK
-- MelonLoader 0.7.3 Open-Beta가 설치된 In Falsus 게임 클라이언트
+- MelonLoader 0.7.3 Open-Beta가 설치된 In Falsus 게임 클라이언트 (`MelonLoader\Il2CppAssemblies\` 생성 필요)
 
-### 2. 빌드
+### 2. 모드 빌드 (게임 어셈블리 필요)
 ```bash
 dotnet build "In Falsus mods/In Falsus mods.csproj" -c Release
 ```
 *(기본 설정 시 게임 설치 경로 `H:\steam\steamapps\common\In Falsus\Mods`로 빌드된 DLL이 자동 복사됩니다.)*
 
-### 3. 디컴파일 시그니처 덤프 (선택 사항)
+### 3. 순수 로직 테스트 (게임 설치 없이 실행 가능)
+```bash
+dotnet test InFalsusMods.Tests/InFalsusMods.Tests.csproj -c Release
+```
+
+### 4. 디컴파일 시그니처 덤프 (선택 사항)
 ```bash
 dotnet run --project SignatureDumper/SignatureDumper.csproj -c Release
 ```

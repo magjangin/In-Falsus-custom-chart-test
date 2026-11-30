@@ -553,7 +553,5 @@ namespace InFalsusMods
             _keepAlive.Add(grown);
             return grown;
         }
-
-        private static int Len<T>(Il2CppArrayBase<T> arr) => arr != null ? arr.Length : -1;
     }
 }

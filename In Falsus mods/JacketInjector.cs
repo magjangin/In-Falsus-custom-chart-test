@@ -124,7 +124,7 @@ namespace InFalsusMods
         private static void Postfix_irA(Material __0)
         {
             _irACalls++;
-            if (_broken || __0 is null) return;
+            if (_broken || __0 == null) return;
 
             try
             {

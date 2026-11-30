@@ -290,6 +290,7 @@ namespace InFalsusMods
                                 Start = Ms(tempo, startBeat), End = Ms(tempo, startBeat + len),
                                 StartX = Frac(l.Tok[3]), EndX = Frac(l.Tok[4]), StartW = Frac(l.Tok[5]),
                             };
+                            if (n.StartW.Value <= 0) throw new FormatException("스카이 폭은 0보다 커야 함");
                             n.EndW = n.StartW;
                             int easeA = 0, easeB = 0;
                             string groupName = null;
@@ -298,7 +299,10 @@ namespace InFalsusMods
                                 var (key, v) = KeyValue(l.Tok[i]);
                                 switch (key)
                                 {
-                                    case "w2": n.EndW = Frac(v); break;
+                                    case "w2":
+                                        n.EndW = Frac(v);
+                                        if (n.EndW.Value <= 0) throw new FormatException("스카이 끝 폭(w2)은 0보다 커야 함");
+                                        break;
                                     case "ease":
                                         if (v.Length != 2 || v[0] < '0' || v[0] > '2' || v[1] < '0' || v[1] > '2')
                                             throw new FormatException($"ease 는 00~22 두 자리: '{v}'");
@@ -506,7 +510,11 @@ namespace InFalsusMods
             {
                 if (bpm <= 0) throw new FormatException("BPM 은 0보다 커야 함");
                 if (at.IsMs) throw new FormatException("BPM 변경 위치는 '마디:박' 으로 (@ms 불가)");
-                if (beats.HasValue && at.Beat != 1) throw new FormatException("박자 변경은 마디 첫 박(마디:1)에서만");
+                if (beats.HasValue)
+                {
+                    if (beats.Value <= 0) throw new FormatException("박자는 0보다 커야 함");
+                    if (at.Beat != 1) throw new FormatException("박자 변경은 마디 첫 박(마디:1)에서만");
+                }
                 _changes.Add(new TempoChange { At = at, Bpm = bpm, Beats = beats });
             }
 
@@ -542,8 +550,14 @@ namespace InFalsusMods
             {
                 int measure = 1;
                 double b = 0;
-                while (b + MeterAt(measure) <= absBeat + 1e-9) { b += MeterAt(measure); measure++; }
-                return MeterAt(measure);
+                while (true)
+                {
+                    float m = MeterAt(measure);
+                    if (m <= 0) throw new FormatException($"마디 {measure} 의 박자가 0 이하임: {m}");
+                    if (b + m > absBeat + 1e-9) return m;
+                    b += m;
+                    measure++;
+                }
             }
 
             private double AbsBeatOf(int measure, double beat)
@@ -695,7 +709,7 @@ namespace InFalsusMods
             return new Coord((int)Math.Round(v * 1000), 1000);
         }
 
-        private static void StableSort<T>(List<T> list, Comparison<T> cmp)
+        internal static void StableSort<T>(List<T> list, Comparison<T> cmp)
         {
             var indexed = new List<(T item, int i)>(list.Count);
             for (int i = 0; i < list.Count; i++) indexed.Add((list[i], i));

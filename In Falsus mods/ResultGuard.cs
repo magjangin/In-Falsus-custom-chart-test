@@ -54,6 +54,7 @@ namespace InFalsusMods
                 if (field == null) throw new MissingFieldException(nameof(GameResultsV4), "NativeMethodInfoPtr_TryUpdate_*");
 
                 var methodInfo = (IntPtr)field.GetValue(null);
+                if (methodInfo == IntPtr.Zero) throw new InvalidOperationException($"{field.Name} 가 0");
                 var target = *(IntPtr*)methodInfo;
 
                 _hook = new NativeHook<TryUpdateFn>(target, Marshal.GetFunctionPointerForDelegate(_detour));

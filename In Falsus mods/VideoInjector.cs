@@ -36,7 +36,7 @@ namespace InFalsusMods
         public static bool Enabled { get; set; } = true;
 
         // 확인이 끝나면 false — 플레이 중 화면 캡처는 프레임을 잡아먹는다
-        private static readonly bool DebugCapture = true;
+        private static readonly bool DebugCapture = false;
         private static readonly double[] CaptureAtSeconds = { 8.0, 40.0 };
 
         // 싱크 확인용 로그 시점 (곡 재생 위치, 초). 플레이 중 로그 한 줄이 수십 ms 라 몇 번만 찍는다 (docs/04).
@@ -208,6 +208,13 @@ namespace InFalsusMods
         {
             int w = (int)_vp.width;
             int h = (int)_vp.height;
+            if (w <= 0 || h <= 0)
+            {
+                _logger?.Warning($"[VideoInjector] 영상 크기가 유효하지 않음 ({w}x{h}) — 영상 중단");
+                Teardown(_logger);
+                _skipThisScene = true;
+                return;
+            }
 
             _rt = new RenderTexture(w, h, 0)
             {
@@ -305,7 +312,7 @@ namespace InFalsusMods
         /// </summary>
         public static void Shutdown()
         {
-            if (_vp == null && _rt == null) return;
+            if (_vp == null && _rt == null && _mat == null) return;
 
             try
             {
@@ -320,9 +327,14 @@ namespace InFalsusMods
                     _rt.Release();
                     UnityEngine.Object.DestroyImmediate(_rt);
                 }
+                if ((UnityEngine.Object)_mat != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(_mat);
+                }
                 _vp = null;
                 _rt = null;
-                _logger?.Msg("[VideoInjector] 게임 종료 — 영상 정지, 렌더 텍스처 해제");
+                _mat = null;
+                _logger?.Msg("[VideoInjector] 게임 종료 — 영상 정지, 렌더 텍스처·머티리얼 해제");
             }
             catch (Exception ex)
             {

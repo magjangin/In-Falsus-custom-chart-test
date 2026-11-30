@@ -82,7 +82,7 @@ namespace SignatureDumper
 
             var assemblyCache = new Dictionary<string, Assembly>(StringComparer.OrdinalIgnoreCase);
 
-            AppDomain.CurrentDomain.AssemblyResolve += (sender, args) =>
+            ResolveEventHandler resolveHandler = (sender, args) =>
             {
                 try
                 {
@@ -126,72 +126,80 @@ namespace SignatureDumper
                 return null;
             };
 
-            Assembly asm = Assembly.LoadFrom(assemblyPath);
-            Type[] types;
-
+            AppDomain.CurrentDomain.AssemblyResolve += resolveHandler;
             try
             {
-                types = asm.GetTypes();
-            }
-            catch (ReflectionTypeLoadException ex)
-            {
-                types = ex.Types.Where(t => t != null).ToArray();
-                Console.WriteLine($"[SignatureDumper] Warning: Loaded {types.Length} types with some unresolved dependencies.");
-            }
+                Assembly asm = Assembly.LoadFrom(assemblyPath);
+                Type[] types;
 
-            Console.WriteLine($"[SignatureDumper] Analyzing {types.Length} types...");
-
-            List<TypeSignatureInfo> infos = new List<TypeSignatureInfo>();
-
-            var orderedTypes = types.OrderBy(t => {
-                try { return t.Namespace ?? ""; } catch { return ""; }
-            }).ThenBy(t => {
-                try { return t.Name ?? ""; } catch { return ""; }
-            });
-
-            foreach (var type in orderedTypes)
-            {
                 try
                 {
-                    infos.Add(AnalyzeType(type));
+                    types = asm.GetTypes();
                 }
-                catch (Exception ex)
+                catch (ReflectionTypeLoadException ex)
                 {
-                    string name = "<unknown>";
-                    try { name = type.FullName ?? type.Name; } catch { }
-                    Console.WriteLine($"[SignatureDumper] Error analyzing type '{name}': {ex.Message}");
+                    types = ex.Types.Where(t => t != null).ToArray();
+                    Console.WriteLine($"[SignatureDumper] Warning: Loaded {types.Length} types with some unresolved dependencies.");
+                }
+
+                Console.WriteLine($"[SignatureDumper] Analyzing {types.Length} types...");
+
+                List<TypeSignatureInfo> infos = new List<TypeSignatureInfo>();
+
+                var orderedTypes = types.OrderBy(t => {
+                    try { return t.Namespace ?? ""; } catch { return ""; }
+                }).ThenBy(t => {
+                    try { return t.Name ?? ""; } catch { return ""; }
+                });
+
+                foreach (var type in orderedTypes)
+                {
+                    try
+                    {
+                        infos.Add(AnalyzeType(type));
+                    }
+                    catch (Exception ex)
+                    {
+                        string name = "<unknown>";
+                        try { name = type.FullName ?? type.Name; } catch { }
+                        Console.WriteLine($"[SignatureDumper] Error analyzing type '{name}': {ex.Message}");
+                    }
+                }
+
+                Directory.CreateDirectory(_options.OutputDirectory);
+                string asmBaseName = Path.GetFileNameWithoutExtension(assemblyPath);
+
+                if (_options.DumpCSharpSignatures)
+                {
+                    string csPath = Path.Combine(_options.OutputDirectory, $"{asmBaseName}_Signatures.cs");
+                    WriteCSharpSignatures(csPath, asmBaseName, infos);
+                    Console.WriteLine($"[SignatureDumper] Dumped single C# signature file to: {csPath}");
+                }
+
+                if (_options.DumpIndividualFiles)
+                {
+                    string decompileDir = Path.Combine(_options.OutputDirectory, _options.DecompileFolderName);
+                    WriteIndividualFiles(decompileDir, infos);
+                    Console.WriteLine($"[SignatureDumper] Generated {infos.Count} individual C# files in folder: {decompileDir}");
+                }
+
+                if (_options.DumpSummaryText)
+                {
+                    string summaryPath = Path.Combine(_options.OutputDirectory, $"{asmBaseName}_Summary.txt");
+                    WriteSummaryText(summaryPath, asmBaseName, infos);
+                    Console.WriteLine($"[SignatureDumper] Dumped Summary to: {summaryPath}");
+                }
+
+                if (_options.DumpJsonMetadata)
+                {
+                    string jsonPath = Path.Combine(_options.OutputDirectory, $"{asmBaseName}_Signatures.json");
+                    WriteJsonMetadata(jsonPath, infos);
+                    Console.WriteLine($"[SignatureDumper] Dumped JSON metadata to: {jsonPath}");
                 }
             }
-
-            Directory.CreateDirectory(_options.OutputDirectory);
-            string asmBaseName = Path.GetFileNameWithoutExtension(assemblyPath);
-
-            if (_options.DumpCSharpSignatures)
+            finally
             {
-                string csPath = Path.Combine(_options.OutputDirectory, $"{asmBaseName}_Signatures.cs");
-                WriteCSharpSignatures(csPath, asmBaseName, infos);
-                Console.WriteLine($"[SignatureDumper] Dumped single C# signature file to: {csPath}");
-            }
-
-            if (_options.DumpIndividualFiles)
-            {
-                string decompileDir = Path.Combine(_options.OutputDirectory, _options.DecompileFolderName);
-                WriteIndividualFiles(decompileDir, infos);
-                Console.WriteLine($"[SignatureDumper] Generated {infos.Count} individual C# files in folder: {decompileDir}");
-            }
-
-            if (_options.DumpSummaryText)
-            {
-                string summaryPath = Path.Combine(_options.OutputDirectory, $"{asmBaseName}_Summary.txt");
-                WriteSummaryText(summaryPath, asmBaseName, infos);
-                Console.WriteLine($"[SignatureDumper] Dumped Summary to: {summaryPath}");
-            }
-
-            if (_options.DumpJsonMetadata)
-            {
-                string jsonPath = Path.Combine(_options.OutputDirectory, $"{asmBaseName}_Signatures.json");
-                WriteJsonMetadata(jsonPath, infos);
-                Console.WriteLine($"[SignatureDumper] Dumped JSON metadata to: {jsonPath}");
+                AppDomain.CurrentDomain.AssemblyResolve -= resolveHandler;
             }
         }
 
@@ -306,12 +314,14 @@ namespace SignatureDumper
                         string pType = GetTypeName(prop.PropertyType);
                         var getMethod = prop.GetGetMethod(true);
                         var setMethod = prop.GetSetMethod(true);
+                        bool isStatic = (getMethod != null && getMethod.IsStatic) || (setMethod != null && setMethod.IsStatic);
+                        string staticMod = isStatic ? "static " : "";
 
                         string getStr = getMethod != null ? (getMethod.IsPublic ? "get; " : $"{GetMethodAccess(getMethod)} get; ") : "";
                         string setStr = setMethod != null ? (setMethod.IsPublic ? "set; " : $"{GetMethodAccess(setMethod)} set; ") : "";
                         string access = getMethod != null ? GetMethodAccess(getMethod) : (setMethod != null ? GetMethodAccess(setMethod) : "public");
 
-                        info.Properties.Add($"{access} {pType} {prop.Name} {{ {getStr}{setStr}}}");
+                        info.Properties.Add($"{access} {staticMod}{pType} {prop.Name} {{ {getStr}{setStr}}}");
                     }
                     catch { }
                 }
@@ -476,6 +486,13 @@ namespace SignatureDumper
                 if (!usedNames.TryGetValue(targetDir, out var takenInDir))
                 {
                     takenInDir = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    if (Directory.Exists(targetDir))
+                    {
+                        foreach (var existing in Directory.GetFiles(targetDir, "*.cs"))
+                        {
+                            takenInDir.Add(Path.GetFileName(existing));
+                        }
+                    }
                     usedNames[targetDir] = takenInDir;
                 }
 

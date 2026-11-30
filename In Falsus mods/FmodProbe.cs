@@ -22,7 +22,7 @@ namespace InFalsusMods
     internal static class FmodProbe
     {
         // 목적을 달성하면 false 로 끌 것 (docs/04 — 진단 로깅은 플래그로 남겨두기)
-        public static bool Enabled { get; set; } = true;
+        public static bool Enabled { get; set; } = false;
 
         // 1단계(겹쳐 재생)는 2026-09-23 확인 완료. 3단계(AudioInjector) 시험 소리와 섞이지 않게 끈다.
         public static bool PlayOverlay { get; set; } = false;

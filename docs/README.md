@@ -96,8 +96,8 @@ Il2CppGame.Audio.dll          67 타입
 이 게임에서만 437개 타입이 되살아났습니다(1,369 → 1,828). 그래서 `_Dg` 는 `_Dg__2.cs`, `_IA` 는 `_IA__2.cs`
 처럼 **찾는 타입이 엉뚱한 파일에 있을 수 있으니** `grep -rn "class _Dg"` 로 확인할 것.
 
-덤프 스텁은 시그니처만 있고 메서드 바디가 없습니다. **그리고 `static` 수식어를 잃어버립니다**
-— [04번 문서](04-후킹-함정과-성능.md)를 먼저 볼 것.
+덤프 스텁은 시그니처만 있고 메서드 바디가 없습니다. (초기 `SignatureDumper`는 프로퍼티의 `static` 수식어를 누락했으나 2026-11-30 패치로 복원되었고, 어셈블리 간 파일명 충돌 덮어쓰기도 방지됩니다.)
+자세한 주의점은 [04번 문서](04-후킹-함정과-성능.md)를 먼저 볼 것.
 
 메서드 바디가 필요하면 인터롭 어셈블리를 직접 디컴파일하는 편이 정확합니다:
 
@@ -137,10 +137,11 @@ ilspycmd "<게임>/MelonLoader/Il2CppAssemblies/Il2CppGame.dll" \
 
 ## 4. 게임 업데이트 이력
 
-| 날짜 | buildid | 영향 |
+| 날짜 | buildid | 상태 / 영향 |
 |---|---|---|
-| 2026-09-10 13:33 | 25207111 | **난독화 이름 변화 없음.** 덤프 1,828개 중 `Il2Cpp_J/_lF.cs` 1개만 변경 (FMOD ChannelGroup 헬퍼에서 static 메서드 `_DhA`/`_ehA` 2개 삭제) |
-| 2026-09-19 ~ 09-20 | 25416896 (게임 1.0.4b) | **난독화 이름 변경 있음** — `GameScene._dK` 가 사라져 `BgmHook` 패치 실패. 같은 시그니처 `GameScene._IK(_Cg)` 로 바뀜 — 후킹 동작 확인 (`SongSelectScene._co` 는 생존). `Game.Audio` 쪽 `_IF._ZSA`·`_IF._ctA`·`_Cg`·`_zf._uFA` 는 이름 그대로 (ilspycmd 확인). `ifapp_fmod_native.dll` 교체, `sam/` 12,085 → 10,346 (매핑 밖 잔재 전부 삭제, [01번](01-차트-포맷과-에셋.md) 4장). **재덤프·diff 아직 안 함** |
+| 2026-09-10 13:33 | `25207111` | **난독화 이름 변화 없음.** 덤프 1,828개 중 `Il2Cpp_J/_lF.cs` 1개만 변경 (FMOD ChannelGroup 헬퍼에서 static 메서드 `_DhA`/`_ehA` 2개 삭제) |
+| 2026-09-19 ~ 09-20 | `25416896` (게임 1.0.4b, **코드/RVA 기준선**) | **난독화 이름 변경 있음** — `GameScene._dK` 가 사라져 `BgmHook` 패치 실패. 같은 시그니처 `GameScene._IK(_Cg)` 로 바뀜 — 후킹 동작 확인 (`SongSelectScene._co` 는 생존). `Game.Audio` 쪽 `_IF._ZSA`·`_IF._ctA`·`_Cg`·`_zf._uFA` 는 이름 그대로 (ilspycmd 확인). `ifapp_fmod_native.dll` 교체, `sam/` 12,085 → 10,346 (매핑 밖 잔재 전부 삭제, [01번](01-차트-포맷과-에셋.md) 4장). `ChartInjector` 의 `_s._VA` 기준 RVA `0x537680` |
+| 2026-11-15 확인 | `26151514` (**현재 설치본**) | 스팀 자동 업데이트로 설치본 변경. **MelonLoader `Il2CppAssemblies\` 미재생성 상태**라 모드 DLL 로컬 빌드 및 인게임 RVA/심볼 재검증 대기 중 |
 
 ### 게임은 반드시 Steam 으로 실행할 것
 

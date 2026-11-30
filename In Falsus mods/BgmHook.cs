@@ -25,7 +25,7 @@ namespace InFalsusMods
         private static string _lastPreviewClipName = null;
         private static int _lastPreviewSongId = -1;
 
-        public static void Init(HarmonyLib.Harmony harmony, MelonLogger.Instance logger)
+        public static void Init(MelonLogger.Instance logger)
         {
             _logger = logger;
             _logger.Msg("[BgmHook] BGM 후킹 및 감지 모듈 초기화 완료");
@@ -177,12 +177,9 @@ namespace InFalsusMods
             var gameScene = SceneRefs.GameScene;
             if (gameScene == null)
             {
-                if (_isPlayingSceneBgm)
-                {
-                    _isPlayingSceneBgm = false;
-                    _lastPlayBgmName = null;
-                    _activePlayBgmHandle = null;
-                }
+                _isPlayingSceneBgm = false;
+                _lastPlayBgmName = null;
+                _activePlayBgmHandle = null;
                 return;
             }
 

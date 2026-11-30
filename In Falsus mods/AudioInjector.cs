@@ -33,19 +33,21 @@ namespace InFalsusMods
         // 목적을 달성하면 false 로 끌 것
         public static bool Enabled { get; set; } = true;
 
-        // alamode.wav (sam/89523571a0aaeb247ac449748a0fd876). 곡 선택 프리뷰와 플레이 씬 모두 이 ID 를 썼다.
-        // 새 곡 슬롯(NewSongInjector)을 쓰면 새 곡 전용으로 등록한 AssetId 로 바뀐다 — 원곡 음원은 건드리지 않는다.
-        internal static int TargetAssetId { get; set; } = 5610;
+        // 새 곡 슬롯(NewSongInjector)이 등록한 AssetId 만 가로챈다. 등록 전(-1)에는 비활성 상태로 둔다.
+        internal static int TargetAssetId { get; set; } = -1;
 
         private const string FileName = "music.ogg";
+        private const int MaxTrackedSounds = 16;
 
         // _NGA 가 효과음 로드에도 불릴 수 있어서 로그 줄 수를 제한한다 (플레이 중 로그 한 줄이 수십 ms — docs/04)
         private const int NgaLogBudget = 30;
 
         private static MelonLogger.Instance _logger;
         private static readonly HashSet<long> _ourSounds = new();
+        private static readonly Queue<long> _soundOrder = new();
         private static int _ngaLogged;
         private static bool _broken;
+        private static bool _wasGameScene;
         private static long _lastReportedPlaySound;
         private static bool _playSoundIsOurs;
         private static uint _hwaLengthMs;
@@ -62,7 +64,8 @@ namespace InFalsusMods
                 var target = AccessTools.Method(typeof(_IF), nameof(_IF._NGA));
                 var prefix = AccessTools.Method(typeof(AudioInjector), nameof(Prefix_NGA));
                 harmony.Patch(target, prefix: new HarmonyMethod(prefix));
-                logger.Msg($"[AudioInjector] _IF._NGA 후킹 완료 (대상 AssetId: {TargetAssetId} → hwa/{FileName})");
+                string targetLabel = TargetAssetId >= 0 ? TargetAssetId.ToString() : "대기 중 (NewSongInjector 등록 후 활성)";
+                logger.Msg($"[AudioInjector] _IF._NGA 후킹 완료 (대상 AssetId: {targetLabel} → hwa/{FileName})");
             }
             catch (Exception ex)
             {
@@ -121,7 +124,15 @@ namespace InFalsusMods
 
             lock (_ourSounds)
             {
-                _ourSounds.Add(sound.handle.ToInt64());
+                long h = sound.handle.ToInt64();
+                if (_ourSounds.Add(h))
+                {
+                    _soundOrder.Enqueue(h);
+                    while (_soundOrder.Count > MaxTrackedSounds)
+                    {
+                        _ourSounds.Remove(_soundOrder.Dequeue());
+                    }
+                }
             }
 
             string length = "길이 미상";
@@ -151,11 +162,22 @@ namespace InFalsusMods
             {
                 if (!SceneRefs.IsGameScene)
                 {
+                    if (_wasGameScene)
+                    {
+                        lock (_ourSounds)
+                        {
+                            _ourSounds.Clear();
+                            _soundOrder.Clear();
+                        }
+                        _wasGameScene = false;
+                    }
                     _playSoundIsOurs = false;
                     _lastReportedPlaySound = 0;
                     _endTimeWrites = 0;
                     return;
                 }
+
+                _wasGameScene = true;
 
                 ReportPlaySceneSound(logger);
                 if (_playSoundIsOurs) SyncEndTime(logger);
@@ -182,6 +204,8 @@ namespace InFalsusMods
             logger.Msg($"[AudioInjector][플레이 씬] AssetId={handle._SUA}, _B=0x{sound:X} → {verdict}");
         }
 
+        private static double GetTargetDurationMs() => Math.Max(_hwaLengthMs, ChartInjector.LastInjectedEndMs);
+
         /// <summary>
         /// 곡 종료(결과 화면)는 음원 길이(_Dg._jiA)가 아니라 LogicalNotePlayer._xe 계열(원래는 마지막 노트 끝, ms)을 따른다.
         /// 원곡도 음원 135.7초 / 차트 133.5초라 원래부터 차트 기준이다. 2026-09-23 실측: _xe 계열을 음원 길이로 바꾸면
@@ -197,7 +221,7 @@ namespace InFalsusMods
             if (np == null) return;
 
             // 커스텀 채보가 음원보다 길면 마지막 노트까지는 끝내지 않는다
-            double target = Math.Max(_hwaLengthMs, ChartInjector.LastInjectedEndMs);
+            double target = GetTargetDurationMs();
             double xe = np._xe;
             if (xe == target && np._Xe == target && np._a == target && np._A == target) return;
 
@@ -232,7 +256,9 @@ namespace InFalsusMods
                 var player = scene != null ? scene._gN ?? GameScene._nk() : null;
                 if (player == null) return;
 
-                double progress = player._miA() * 1000.0 / _hwaLengthMs;
+                double denom = GetTargetDurationMs();
+                if (denom <= 0) return;
+                double progress = player._miA() * 1000.0 / denom;
                 __0 = (float)Math.Clamp(progress, 0.0, 1.0);
             }
             catch
@@ -252,7 +278,7 @@ namespace InFalsusMods
                     _logger?.Msg($"[AudioInjector][_NGA 호출] AssetId={__0}, _BF={__1}, 스레드={Environment.CurrentManagedThreadId}");
                 }
 
-                if (__0 != TargetAssetId) return true;
+                if (TargetAssetId < 0 || __0 != TargetAssetId) return true;
                 if (!TryCreateHwaSound(_logger, "A 경로(_NGA 대체)", out var sound)) return true;
 
                 __result = sound;

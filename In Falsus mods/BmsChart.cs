@@ -223,7 +223,7 @@ namespace InFalsusMods
 
             foreach (var (lane, list) in byLane)
             {
-                list.Sort((a, b) =>
+                ChartText.StableSort(list, (a, b) =>
                 {
                     int c = a.o.Tick.CompareTo(b.o.Tick);
                     return c != 0 ? c : (b.kind == Kind.HoldEnd).CompareTo(a.kind == Kind.HoldEnd);
@@ -244,7 +244,15 @@ namespace InFalsusMods
                             break;
                         case Kind.HoldEnd:
                             if (pending == null) { r.Warnings.Add($"{file}: {Where(o)} 짝 없는 홀드 끝 — 버림"); break; }
-                            chart.Notes.Add(Bottom(lane, ToMs(pending), ToMs(o), hold: true));
+                            int holdStart = ToMs(pending);
+                            int holdEnd = ToMs(o);
+                            if (holdEnd <= holdStart)
+                            {
+                                r.Warnings.Add($"{file}: {Where(pending)}~{Where(o)} 길이 0ms 이하 홀드({holdStart}→{holdEnd}ms) — 버림");
+                                pending = null;
+                                break;
+                            }
+                            chart.Notes.Add(Bottom(lane, holdStart, holdEnd, hold: true));
                             r.Holds++;
                             pending = null;
                             break;
@@ -263,17 +271,28 @@ namespace InFalsusMods
             }
 
             // BPM 변경은 게임 차트처럼 이벤트(종류 1: double BPM, float 박자)로도 넣는다 — 박자선 표시용
+            bool warnedPreBgmEvent = false;
             foreach (var (tick, bpm) in timeline.Changes)
             {
-                var e = new EventRow { UD_ = (int)Math.Round((timeline.Seconds(tick) - bgmSec) * 1000, MidpointRounding.AwayFromZero), Kind = 1 };
+                int ms = (int)Math.Round((timeline.Seconds(tick) - bgmSec) * 1000, MidpointRounding.AwayFromZero);
+                if (ms < 0)
+                {
+                    if (!warnedPreBgmEvent)
+                    {
+                        r.Warnings.Add($"{file}: 음원 시작(BGM)보다 앞선 BPM 변경 이벤트가 있음 ({ms}ms → 0ms로 보정)");
+                        warnedPreBgmEvent = true;
+                    }
+                    ms = 0;
+                }
+                var e = new EventRow { UD_ = ms, Kind = 1 };
                 BitConverter.GetBytes(bpm).CopyTo(e.Payload, 0);
                 BitConverter.GetBytes((float)(4 * Len(measureLen, MeasureAt(measureStart, tick)))).CopyTo(e.Payload, 8);
                 chart.Events.Add(e);
             }
 
-            chart.Notes.Sort((a, b) => a.Start.CompareTo(b.Start));
+            ChartText.StableSort(chart.Notes, (a, b) => a.Start.CompareTo(b.Start));
             for (int i = 0; i < chart.Notes.Count; i++) { chart.Notes[i].Id = i; chart.Notes[i].Group = i; }
-            chart.Events.Sort((a, b) => a.UD_.CompareTo(b.UD_));
+            ChartText.StableSort(chart.Events, (a, b) => a.UD_.CompareTo(b.UD_));
             for (int i = 0; i < chart.Events.Count; i++) chart.Events[i].TD = i;
 
             r.Chart = chart;
@@ -382,8 +401,10 @@ namespace InFalsusMods
         private static bool IsMusic(string wavName)
         {
             string ext = Path.GetExtension(wavName ?? "").ToLowerInvariant();
-            foreach (var e in MusicExtensions) if (ext == e) return ext != ".wav" || wavName.ToLowerInvariant().Contains("music");
-            return false;
+            if (Array.IndexOf(MusicExtensions, ext) < 0) return false;
+            if (ext != ".wav") return true;
+            string name = Path.GetFileNameWithoutExtension(wavName ?? "").ToLowerInvariant();
+            return name.Contains("music") || name.Contains("bgm") || name.Contains("song");
         }
 
         private static int IndexOfSpace(string s)

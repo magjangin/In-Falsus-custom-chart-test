@@ -91,6 +91,8 @@ namespace InFalsusMods
         {
             CurrentBuildIndex = buildIndex;
             RawSceneName = string.IsNullOrEmpty(sceneName) ? "Unknown" : sceneName;
+            _loggedCameraThisPlay = false;
+            Refresh(log, forceRetry: true);
             CurrentSceneName = ResolveSceneName(RawSceneName);
 
             string nameDisplay = CurrentSceneName != RawSceneName
@@ -100,9 +102,6 @@ namespace InFalsusMods
             log?.Msg("──────────────────────────────────────────────────────────────────────────");
             log?.Msg($"[SceneRefs][씬 감지] 씬 로드 완료: {nameDisplay} (BuildIndex: {CurrentBuildIndex})");
             log?.Msg("──────────────────────────────────────────────────────────────────────────");
-
-            _loggedCameraThisPlay = false;
-            Refresh(log);
 
             try
             {
@@ -117,15 +116,17 @@ namespace InFalsusMods
         /// 프로파일러 실측(2026-09-10)에서 매 틱 4종을 전부 뒤지면 **호출당 3.75ms**(600프레임당 225ms)로
         /// 모드 비용의 대부분을 차지했다. FindObjectOfType 은 그만큼 비싸다.
         /// 이미 찾아 둔 참조는 파괴되기 전까지 재사용하고, 없는 것만 가끔 다시 뒤진다.
+        /// 활성 GameScene 플레이 중에는 FindObjectOfType 재시도를 멈추고 씬 로드 때만 강제 탐색한다.
         /// </summary>
         private const int MissRetryIntervalTicks = 6;
 
         private static int _ticks;
 
         /// <summary>디텍터 틱마다 1회 호출. 이 안에서만 실제 씬 탐색이 일어난다.</summary>
-        public static void Refresh(MelonLogger.Instance log = null)
+        public static void Refresh(MelonLogger.Instance log = null, bool forceRetry = false)
         {
-            bool retryMisses = (_ticks++ % MissRetryIntervalTicks) == 0;
+            bool inGame = (UnityEngine.Object)GameScene != null;
+            bool retryMisses = forceRetry || (!inGame && (_ticks++ % MissRetryIntervalTicks) == 0);
 
             GameScene = Keep(GameScene, retryMisses);
             SongSelect = Keep(SongSelect, retryMisses);
