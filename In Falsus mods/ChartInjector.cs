@@ -33,12 +33,6 @@ namespace InFalsusMods
     {
         public static bool Enabled { get; set; } = true;
 
-        /// <summary>게임이 불러오는 원곡 차트를 UserData/InFalsusMods/chart_dump/ 에 텍스트로 떠 둔다 (이미 있으면 건너뜀).</summary>
-        public static bool DumpLoadedCharts { get; set; } = false;
-
-        /// <summary>곡 선택 화면에서 모든 차트를 한 틱에 하나씩 직접 불러 덤프한다 — 채보 포맷 분석용 전체 자료.</summary>
-        public static bool DumpAllCharts { get; set; } = false;
-
         /// <summary>마지막으로 주입한 커스텀 채보의 마지막 노트 끝(ms). AudioInjector 가 곡 종료 시각을 정할 때 쓴다.</summary>
         public static int LastInjectedEndMs { get; private set; }
 
@@ -53,7 +47,6 @@ namespace InFalsusMods
         private static NativeHook<VaFn> _vaHook;
         private static delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr> _vaOriginal;
         private static MelonLogger.Instance _logger;
-        private static string _dumpDir;
 
         private static readonly Dictionary<string, string> _songAliases = new();   // 새 곡 슬러그 → 원곡 슬러그
         private static readonly Dictionary<string, object[]> _keepAlive = new();    // 차트 파일명 → 주입한 리스트(GC 핸들 유지)
@@ -74,9 +67,6 @@ namespace InFalsusMods
 
             try
             {
-                _dumpDir = Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "InFalsusMods", "chart_dump");
-                Directory.CreateDirectory(_dumpDir);
-
                 var field = FindStaticField(typeof(_s), VaFieldPrefix);
                 var methodInfo = (IntPtr)field.GetValue(null);
                 if (methodInfo == IntPtr.Zero) throw new InvalidOperationException($"{field.Name} 가 0");
@@ -89,7 +79,7 @@ namespace InFalsusMods
                 _vaHook.Attach();
                 _vaOriginal = (delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr>)_vaHook.TrampolineHandle;
 
-                logger.Msg($"[ChartInjector] _s._VA 네이티브 훅 완료 (RVA 0x{rva:X}, {rvaNote}) — 커스텀 채보 폴더 {HwaPaths.HwaDirectory}, 덤프 {_dumpDir}");
+                logger.Msg($"[ChartInjector] _s._VA 네이티브 훅 완료 (RVA 0x{rva:X}, {rvaNote}) — 커스텀 채보 폴더 {HwaPaths.HwaDirectory}");
             }
             catch (Exception ex)
             {
@@ -122,7 +112,6 @@ namespace InFalsusMods
             try
             {
                 if (sourceFile != null) InjectCustom(chartFile, sourceFile, ret);
-                else if (DumpLoadedCharts && chartFile != null) DumpParsed(chartFile, ret);
             }
             catch (Exception ex)
             {
@@ -285,83 +274,14 @@ namespace InFalsusMods
             }
         }
 
-        // ─────────────────────────────────────────────────────────────── 덤프
-
-        private static void DumpParsed(string chartFile, IntPtr r)
-        {
-            if (_dumpDir == null || !chartFile.EndsWith(".spc", StringComparison.Ordinal)) return;
-            string path = Path.Combine(_dumpDir, chartFile.Substring(0, chartFile.Length - 4) + ".txt");
-            if (File.Exists(path)) return;
-
-            var chart = new ChartData { Bpm = *(float*)(r + 0x00), Beats = *(float*)(r + 0x08) };
-
-            IntPtr notesPtr = *(IntPtr*)(r + 0x10);
-            if (notesPtr != IntPtr.Zero)
-            {
-                var notes = new Il2CppSystem.Collections.Generic.List<_fA>(notesPtr);
-                for (int i = 0; i < notes.Count; i++) chart.Notes.Add(FromNote(notes[i]));
-            }
-
-            IntPtr eventsPtr = *(IntPtr*)(r + 0x18);
-            if (eventsPtr != IntPtr.Zero)
-            {
-                var events = new Il2CppSystem.Collections.Generic.List<_eA>(eventsPtr);
-                for (int i = 0; i < events.Count; i++) chart.Events.Add(FromEvent(events[i]));
-            }
-
-            File.WriteAllText(path, ChartText.Format(chart, $"{chartFile} — 게임 파서(_S._Gab) 출력 그대로"));
-            _dumpCount++;
-            if (_dumpCount <= 5 || _dumpCount % 50 == 0)
-            {
-                _logger.Msg($"[ChartInjector] 덤프 #{_dumpCount} {chartFile}: 노트 {chart.Notes.Count}, 이벤트 {chart.Events.Count}, chart {chart.Bpm} {chart.Beats}");
-            }
-        }
-
-        private static int _dumpCount;
-
-        private static NoteRow FromNote(_fA n)
-        {
-            return new NoteRow
-            {
-                Id = n._ZD,
-                Group = n._ae,
-                Side = (int)n._Ae,
-                Type = (int)n._be,
-                Start = n._Be,
-                End = n._ce,
-                StartX = new Coord(n._Ce._KD, n._Ce._lD),
-                EndX = new Coord(n._de._KD, n._de._lD),
-                StartW = new Coord(n._De._KD, n._De._lD),
-                EndW = new Coord(n._ee._KD, n._ee._lD),
-                Ee = n._Ee,
-                Fe_ = n._fe,
-                FE = n._Fe,
-                Ge_ = n._ge,
-                GE = n._Ge,
-                He_ = (int)n._he,
-                HE = n._He,
-                Ie = n._ie,
-            };
-        }
-
-        private static EventRow FromEvent(_eA e)
-        {
-            var row = new EventRow { TD = e._TD, UD_ = e._uD, Kind = (int)e._UD };
-            byte* p = (byte*)&e + 0x10;
-            for (int i = 0; i < 16; i++) row.Payload[i] = p[i];
-            return row;
-        }
-
         private static int ListCount(IntPtr list)
         {
             return list == IntPtr.Zero ? -1 : new Il2CppSystem.Collections.Generic.List<_fA>(list).Count;
         }
 
-        // ─────────────────────────────────────────────────────────────── 틱 (검증 로그·전체 덤프)
+        // ─────────────────────────────────────────────────────────────── 틱 (검증 로그)
 
         private static string _reportedChart;
-        private static Queue<string> _dumpQueue;
-        private static int _dumpQueueTotal;
 
         public static void Tick(MelonLogger.Instance log)
         {
@@ -370,12 +290,10 @@ namespace InFalsusMods
             try
             {
                 ReportLoadedChart(log);
-                if (DumpAllCharts) DumpNextChart(log);
             }
             catch (Exception ex)
             {
-                DumpAllCharts = false;
-                log.Error($"[ChartInjector] 틱 예외 — 전체 덤프 중단: {ex}");
+                log.Error($"[ChartInjector] 틱 예외: {ex}");
             }
         }
 
@@ -404,59 +322,6 @@ namespace InFalsusMods
             }
             log.Msg($"[ChartInjector][플레이] '{chart}' {(injected ? "커스텀 채보" : "원본")} — 논리 노트 {logical?.Count ?? -1}개, " +
                     $"side별 [{string.Join(" ", sides)}], _xe={np._xe:F0}ms");
-        }
-
-        /// <summary>곡 선택 화면에서 차트를 하나씩 _VA 로 불러 덤프한다(훅의 DumpParsed 가 파일을 쓴다). 등록부에 있는 이름만 부른다.</summary>
-        private static void DumpNextChart(MelonLogger.Instance log)
-        {
-            if (!SceneRefs.IsSongSelectScene) return;
-
-            if (_dumpQueue == null)
-            {
-                var select = SceneRefs.SongSelect;
-                var all = select != null && select.dataAccess != null && select.dataAccess.SongData != null
-                    ? select.dataAccess.SongData.allSongInfo : null;
-                var table = Il2Cpp_k._BG._RxA != null ? Il2Cpp_k._BG._RxA._txA : null;
-                if (all == null || table == null) return;
-
-                _dumpQueue = new Queue<string>();
-                for (int i = 0; i < all.Length; i++)
-                {
-                    var charts = all[i]?.ChartInfos;
-                    for (int j = 0; charts != null && j < charts.Length; j++)
-                    {
-                        string file = charts[j].Id + ".spc";
-                        if (SourceFileFor(file) != null) continue;                       // 새 곡은 원곡과 같다
-                        if (!table.ContainsKey(file)) continue;                          // 없는 파일은 원본이 예외를 던진다
-                        if (File.Exists(Path.Combine(_dumpDir, charts[j].Id + ".txt"))) continue;
-                        _dumpQueue.Enqueue(file);
-                    }
-                }
-                _dumpQueueTotal = _dumpQueue.Count;
-                if (_dumpQueueTotal == 0)
-                {
-                    DumpAllCharts = false;   // 이미 다 떠 둠
-                    return;
-                }
-                log.Msg($"[ChartInjector] 전체 차트 덤프 시작 — {_dumpQueueTotal}개 (곡 선택 화면에 있는 동안 한 틱에 하나씩)");
-            }
-
-            if (_dumpQueue.Count == 0)
-            {
-                log.Msg($"[ChartInjector] 전체 차트 덤프 완료 — {_dumpQueueTotal}개 → {_dumpDir}");
-                DumpAllCharts = false;
-                return;
-            }
-
-            string next = _dumpQueue.Dequeue();
-            try
-            {
-                _s._VA(next);   // 훅을 거치며 DumpParsed 가 파일을 쓴다
-            }
-            catch (Exception ex)
-            {
-                log.Warning($"[ChartInjector] 덤프용 로드 실패 '{next}': {ex.Message}");
-            }
         }
 
         // ─────────────────────────────────────────────────────────────── 도우미

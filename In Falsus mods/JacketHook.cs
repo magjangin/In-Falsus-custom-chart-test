@@ -29,8 +29,6 @@ namespace InFalsusMods
         /// </summary>
         private const int AssetWaitTimeoutPolls = 60;
 
-        public static bool DebugLogs { get; set; } = false;
-
         private static MelonLogger.Instance _logger;
         private static int _lastSelectedSongId = -1;
         private static ChartDifficultyFlag _lastDifficulty = ChartDifficultyFlag.None;
@@ -325,7 +323,6 @@ namespace InFalsusMods
             _armedByHook = false;
             _armedPolls = 0;
             _pendingContainer = null;
-            Patch_SongInfoContainer_Progress.Reset();
         }
 
         /// <summary>
@@ -422,9 +419,6 @@ namespace InFalsusMods
 
             // 곡 데이터(SongInfo / SongChartInfo) 조회
             LogSongDataEntry(infoContainer, chartSongId, chartId, logger);
-
-            // 난독화 필드가 실제로 뭘 담는지 값으로 확인 (_we/_We 가 비어 나온 건 이걸로 판별)
-            if (DebugLogs) NotePlayerProbe.DumpNotePlayerFields(logger);
 
             // 1) 곡 제목 (FastText)
             if (infoContainer.songTitle != null)
@@ -639,37 +633,17 @@ namespace InFalsusMods
 
         /// <summary>
         /// [후킹] 플레이 씬에서 재생바 진행도가 갱신되는 시점 (0.0f ~ 1.0f)
-        /// 25% 구간마다 로깅하여 실시간 진행 상태를 보여줍니다.
         /// </summary>
         [HarmonyPatch(typeof(SongInfoContainer), nameof(SongInfoContainer._QCA))]
         private static class Patch_SongInfoContainer_Progress
         {
-            private static int _lastLoggedQuarter = -1;
-
-            public static void Reset()
-            {
-                _lastLoggedQuarter = -1;
-            }
-
             [HarmonyPostfix]
-            public static void Postfix(SongInfoContainer __instance, float __0)
+            public static void Postfix(SongInfoContainer __instance)
             {
                 try
                 {
                     // _qCA 를 못 쓰므로 이 후킹이 플레이 씬 덤프의 무장 트리거를 겸한다.
                     ArmFromProgress(__instance);
-
-                    if (DebugLogs)
-                    {
-                        int percent = Math.Clamp((int)(__0 * 100f), 0, 100);
-                        int quarter = percent / 25; // 0, 1, 2, 3, 4 (0%, 25%, 50%, 75%, 100%)
-
-                        if (quarter > _lastLoggedQuarter)
-                        {
-                            _lastLoggedQuarter = quarter;
-                            _logger?.Msg($"[SongInfoContainer][재생바] 곡 진행도: {quarter * 25}% (현재 진행률: {__0 * 100f:F1}%)");
-                        }
-                    }
                 }
                 catch { }
             }

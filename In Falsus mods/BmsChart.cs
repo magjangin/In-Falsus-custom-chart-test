@@ -28,7 +28,7 @@ namespace InFalsusMods
         public readonly List<string> Warnings = new();
         public int Singles, Holds, SkySkipped, KeyWidth;
         public double BgmOffsetMs;
-        public string Title, Artist, PlayLevel, EncodingName;
+        public string EncodingName;
 
         public string Summary =>
             $"단노트 {Singles}, 홀드 {Holds}, 스카이(미반영) {SkySkipped}, BPM {Chart.Bpm}, BPM 변경 {Chart.Events.Count}, " +
@@ -117,9 +117,6 @@ namespace InFalsusMods
                 {
                     wavTable[head.Substring(4)] = value;
                 }
-                else if (head == "#TITLE") r.Title = value;
-                else if (head == "#ARTIST") r.Artist = value;
-                else if (head == "#PLAYLEVEL") r.PlayLevel = value;
                 else if (head == "#LNOBJ" || head == "#LNTYPE")
                 {
                     r.Warnings.Add($"{file}:{lineNo}: {head} 는 안 씀 — 홀드는 WAV 이름(홀드 / 홀드 끝)으로 찍을 것");

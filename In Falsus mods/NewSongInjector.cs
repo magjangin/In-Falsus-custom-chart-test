@@ -58,7 +58,6 @@ namespace InFalsusMods
         private static bool _wasSongSelect;
         private static ushort _sourceId;
         private static IntPtr _injectedData;   // 주입한 SongData 객체 — 같은 객체엔 한 번만 (단계 하나가 실패해도 곡이 두 번 붙지 않게)
-        private static int _audioAssetId = -1;   // 새 곡 음원에 새로 붙인 AssetId
 
         // 새로 만든 IL2CPP 객체 — 래퍼가 살아 있어야 GC 핸들이 유지된다. 배열에 memcpy 로 들어간 구조체 안의
         // 문자열·배열이 이 박싱 객체에서도 참조되도록 세션 내내 붙잡아 둔다.
@@ -418,9 +417,9 @@ namespace InFalsusMods
             string to = NewSlug + ".wav";
             if (table.ContainsKey(to))
             {
-                _audioAssetId = table[to];
-                AudioInjector.TargetAssetId = _audioAssetId;
-                return $"음원 '{to}' 이미 등록됨 → AssetId {_audioAssetId}";
+                int existingId = table[to];
+                AudioInjector.TargetAssetId = existingId;
+                return $"음원 '{to}' 이미 등록됨 → AssetId {existingId}";
             }
             if (!table.ContainsKey(from)) return $"음원 '{from}' 없음 — 건너뜀";
 
@@ -459,7 +458,6 @@ namespace InFalsusMods
             _keepAlive.Add(flags2);
             _keepAlive.Add(states2);
 
-            _audioAssetId = n;
             AudioInjector.TargetAssetId = n;
             return $"음원 '{to}' → 새 AssetId {n} ('{from}' {srcId} 항목 복제, 등록부 {n}→{n + 1}칸) — AudioInjector 대상 {srcId}→{n}";
         }

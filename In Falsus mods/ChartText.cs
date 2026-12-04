@@ -605,35 +605,6 @@ namespace InFalsusMods
 
         private static int Ms(TempoMap tempo, double absBeat) => (int)Math.Round(tempo.MsAt(absBeat), MidpointRounding.AwayFromZero);
 
-        // ─────────────────────────────────────────────────────────────── 쓰기 (원본 형식)
-
-        public static string Format(ChartData chart, string title)
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine($"# {title}");
-            sb.AppendLine($"# In Falsus 차트 텍스트 (원본 형식) — 노트 {chart.Notes.Count}개, 이벤트 {chart.Events.Count}개");
-            sb.AppendLine("# note <id> <group> <side> <type> <판정시작ms> <판정끝ms> <시작X> <끝X> <시작폭> <끝폭> [Ee fe Fe ge Ge he He ie]");
-            sb.AppendLine("#   side: 1=하단 4레인 2=왼쪽 바깥 3=오른쪽 바깥 4=스카이   type: 1=탭 2=홀드 4=플릭 5=스카이");
-            sb.AppendLine("# event <순번> <ms> <종류 0속도 1BPM 2BPM계열 3레인> <0x10~0x1F 16바이트 hex>   (# 뒤는 해석 — 읽을 때 무시)");
-            sb.AppendLine();
-            sb.AppendLine($"chart {R(chart.Bpm)} {R(chart.Beats)}");
-            sb.AppendLine();
-
-            foreach (var e in chart.Events)
-            {
-                sb.Append($"event {e.TD} {e.UD_} {e.Kind} {ToHex(e.Payload)}");
-                sb.AppendLine($"   # b={e.PayloadByte} flag={(e.PayloadFlag ? 1 : 0)} | d={R(e.PayloadDouble)} f={R(e.PayloadFloat)}");
-            }
-            if (chart.Events.Count > 0) sb.AppendLine();
-
-            foreach (var n in chart.Notes)
-            {
-                sb.Append($"note {n.Id} {n.Group} {n.Side} {n.Type} {n.Start} {n.End} {n.StartX} {n.EndX} {n.StartW} {n.EndW}");
-                sb.AppendLine($" Ee={R(n.Ee)} fe={R(n.Fe_)} Fe={R(n.FE)} ge={n.Ge_} Ge={(n.GE ? 1 : 0)} he={n.He_} He={n.HE} ie={n.Ie}");
-            }
-            return sb.ToString();
-        }
-
         // ─────────────────────────────────────────────────────────────── 도우미
 
         private static void Guard(string file, Line l, Action body)
@@ -721,8 +692,6 @@ namespace InFalsusMods
         private static long L(string s) => long.Parse(s, NumberStyles.Integer, Inv);
         private static float F(string s) => float.Parse(s, NumberStyles.Float, Inv);
         private static double D(string s) => double.Parse(s, NumberStyles.Float, Inv);
-        private static string R(float v) => v.ToString("R", Inv);
-        private static string R(double v) => v.ToString("R", Inv);
 
         private static Coord C(string s)
         {
@@ -737,13 +706,6 @@ namespace InFalsusMods
         {
             if (s.Length != dst.Length * 2) throw new FormatException($"hex 는 {dst.Length * 2}자리여야 함: '{s}'");
             for (int i = 0; i < dst.Length; i++) dst[i] = byte.Parse(s.Substring(i * 2, 2), NumberStyles.HexNumber, Inv);
-        }
-
-        private static string ToHex(byte[] b)
-        {
-            var sb = new StringBuilder(b.Length * 2);
-            foreach (var x in b) sb.Append(x.ToString("x2"));
-            return sb.ToString();
         }
     }
 }

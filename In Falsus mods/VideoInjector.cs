@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using MelonLoader;
 using UnityEngine;
-using UnityEngine.Bindings;
 using UnityEngine.Video;
 using Il2Cpp_J;
 using Il2Cppifapp.Game;
@@ -35,10 +34,6 @@ namespace InFalsusMods
         // 목적을 달성하면 false 로 끌 것
         public static bool Enabled { get; set; } = true;
 
-        // 확인이 끝나면 false — 플레이 중 화면 캡처는 프레임을 잡아먹는다
-        private static readonly bool DebugCapture = false;
-        private static readonly double[] CaptureAtSeconds = { 8.0, 40.0 };
-
         // 싱크 확인용 로그 시점 (곡 재생 위치, 초). 플레이 중 로그 한 줄이 수십 ms 라 몇 번만 찍는다 (docs/04).
         private static readonly double[] SyncLogAtSeconds = { 5.0, 30.0, 60.0, 90.0 };
 
@@ -64,7 +59,6 @@ namespace InFalsusMods
         private static bool _skipThisScene;
         private static bool _loggedPrepared;
         private static int _nextSyncLog;
-        private static int _nextCapture;
 
         public static void Init(MelonLogger.Instance logger)
         {
@@ -155,7 +149,6 @@ namespace InFalsusMods
                 }
 
                 LogSyncCheckpoint(t);
-                CaptureCheckpoint(t);
             }
             catch (Exception ex)
             {
@@ -371,7 +364,6 @@ namespace InFalsusMods
             _skipThisScene = false;
             _loggedPrepared = false;
             _nextSyncLog = 0;
-            _nextCapture = 0;
         }
 
         private static _Dg FindPlayer()
@@ -414,41 +406,6 @@ namespace InFalsusMods
             double vt = _vp.time;
             _logger?.Msg($"[VideoInjector][싱크] 곡 {t:F3}초 / 영상 {vt:F3}초 (차이 {(vt - t) * 1000.0:F0}ms, " +
                          $"프레임 {_vp.frame}, 재생 중 {_vp.isPlaying})");
-        }
-
-        private static void CaptureCheckpoint(double t)
-        {
-            if (!DebugCapture) return;
-            if (_nextCapture >= CaptureAtSeconds.Length || t < CaptureAtSeconds[_nextCapture]) return;
-            _nextCapture++;
-
-            try
-            {
-                string dir = Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "InFalsusMods", "screens");
-                Directory.CreateDirectory(dir);
-                string file = Path.Combine(dir, $"play_{DateTime.Now:HHmmss}_{t:F0}s.png");
-
-                CaptureScreenshot(file);
-                _logger?.Msg($"[VideoInjector][캡처] 곡 {t:F1}초 화면 → {file}");
-            }
-            catch (Exception ex)
-            {
-                _logger?.Warning($"[VideoInjector][캡처] 실패: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// ScreenCapture.CaptureScreenshot 을 인터롭 래퍼 없이 부른다. 래퍼는 문자열을 ReadOnlySpan 으로 넘기다
-        /// GetPinnableReference 가 없어 MissingMethodException 이 난다(2026-09-24, JacketInjector.LoadImage 와 같은 문제).
-        /// 네이티브는 파일 이름을 UTF-16 스팬으로 받아 호출 중에 복사하므로 fixed 로 충분하다. 파일은 프레임 끝에 써진다.
-        /// </summary>
-        private static unsafe void CaptureScreenshot(string file)
-        {
-            fixed (char* begin = file)
-            {
-                var span = new ManagedSpanWrapper(begin, file.Length);
-                ScreenCapture.CaptureScreenshot_Injected(ref span, 1, ScreenCapture.StereoScreenCaptureMode.LeftEye);
-            }
         }
 
         /// <summary>영상이 배경에 어떻게 들어갈지(UV 타일링·가로세로비) 판단하려고 배경 상태를 남긴다. 줄마다 따로 실패할 수 있다.</summary>

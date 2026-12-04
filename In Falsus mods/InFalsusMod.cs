@@ -13,7 +13,6 @@ namespace InFalsusMods
     /// </summary>
     public class InFalsusMod : MelonMod
     {
-        private const int PollIntervalFrames = 30;
         private const int DetectorIntervalFrames = 10;
 
         private int _frames;
@@ -98,7 +97,6 @@ namespace InFalsusMods
                 SafeTick("SceneRefs.Refresh", () => SceneRefs.Refresh(LoggerInstance));
                 SafeTick("NewSongInjector.Tick", () => NewSongInjector.Tick(LoggerInstance));   // 곡 데이터를 쓰는 다른 틱보다 먼저
                 SafeTick("ChartInjector.Tick", () => ChartInjector.Tick(LoggerInstance));
-                SafeTick("NoteListDumper.Tick", () => NoteListDumper.Tick(LoggerInstance));
                 SafeTick("StorySkipUnlocker.Tick", () => StorySkipUnlocker.Tick(LoggerInstance));
                 SafeTick("CharacterUnlocker.Tick", () => CharacterUnlocker.Tick(LoggerInstance));
                 SafeTick("JacketHook.Tick", () => JacketHook.Tick(LoggerInstance));
@@ -106,14 +104,6 @@ namespace InFalsusMods
                 SafeTick("AudioInjector.Tick", () => AudioInjector.Tick(LoggerInstance));
                 SafeTick("JacketInjector.Tick", () => JacketInjector.Tick(LoggerInstance));
                 SafeTick("VideoInjector.Tick", () => VideoInjector.Tick(LoggerInstance));
-                SafeTick("FmodProbe.Tick", () => FmodProbe.Tick(LoggerInstance));
-            }
-
-            // 30프레임 주기(약 2Hz): 무거운 폴링 (곡 목록 덤프)
-            if (_frames % PollIntervalFrames == 0)
-            {
-                SafeTick("SongListDumper.Tick", () => SongListDumper.Tick(LoggerInstance));
-                SafeTick("NewSongProbe.Tick", () => NewSongProbe.Tick(LoggerInstance));
             }
         }
 
