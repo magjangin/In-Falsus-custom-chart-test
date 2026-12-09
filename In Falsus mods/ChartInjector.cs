@@ -37,7 +37,7 @@ namespace InFalsusMods
         public static int LastInjectedEndMs { get; private set; }
 
         private const string VaFieldPrefix = "NativeMethodInfoPtr__VA_";
-        private const long ExpectedVaRva = 0x537680;   // 1.0.4b (cpp2il_out/Game.dll 의 Address 속성)
+        private const long ExpectedVaRva = 0x535EF0;   // Build 26151514 (cpp2il_out/Game.dll 의 Address 속성; 1.0.4b/25416896 은 0x537680)
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         private delegate IntPtr VaFn(IntPtr ret, IntPtr name, IntPtr methodInfo);
@@ -73,7 +73,7 @@ namespace InFalsusMods
                 var target = *(IntPtr*)methodInfo;   // Il2CppMethodInfo 첫 필드 = methodPointer
 
                 long rva = target.ToInt64() - GetModuleHandleW("GameAssembly.dll").ToInt64();
-                string rvaNote = rva == ExpectedVaRva ? "1.0.4b 와 같음" : $"⚠ 1.0.4b({ExpectedVaRva:X}) 와 다름 — 업데이트됐을 수 있음";
+                string rvaNote = rva == ExpectedVaRva ? "Build 26151514 와 같음" : $"⚠ Build 26151514({ExpectedVaRva:X}) 와 다름 — 업데이트됐을 수 있음";
 
                 _vaHook = new NativeHook<VaFn>(target, Marshal.GetFunctionPointerForDelegate(_vaDetour));
                 _vaHook.Attach();

@@ -1,6 +1,6 @@
 # 버전, 런타임 환경 및 빌드·배포 안내
 
-> 기준일: 2026-11-15 작성 / 2026-11-30 최근 수정 (`0.1.0-alpha` Pre-alpha WIP).
+> 기준일: 2026-11-15 작성 / 2026-12-09 Build `26151514` 포팅 및 실기 기동 검증 반영 (`0.1.0-alpha` Pre-alpha WIP).
 > **"실측"** 표시는 디스크(Steam `.acf`, `UnityPlayer.dll`, `MelonLoader.dll`)에서 직접 읽은 값이며, **"미확인"**은 다음 세션 인게임 검증 대상이다.
 
 ## 1. 프로젝트 메타데이터 & Git 원격
@@ -20,9 +20,9 @@
 
 | 게임 | 설치 경로 | AppID | 코드/RVA 기준 Build ID | 현재 설치본 Steam Build ID (실측) | AutoUpdateBehavior | .acf 읽기 전용 |
 | --- | --- | --- | --- | --- | --- | --- |
-| In Falsus | `H:\steam\steamapps\common\In Falsus` | 3971950 | **25416896** (1.0.4b) | **26151514** (`Il2CppAssemblies` 재생성 대기) | 0 | 아니오 |
+| In Falsus | `H:\steam\steamapps\common\In Falsus` | 3971950 | **26151514** | **26151514** (`Il2CppAssemblies` 144개 생성·실기 기동 검증 완료) | 0 | 아니오 |
 
-- **버전 불일치 상태:** 현재 코드의 오프셋/RVA(`ChartInjector.ExpectedVaRva = 0x537680` 등) 및 난독화 심볼은 Steam Build **25416896 (1.0.4b)** 기준이며, 설치 폴더는 Build **26151514**로 업데이트되었으나 MelonLoader 실행을 통한 `MelonLoader\Il2CppAssemblies\` 재생성이 아직 이루어지지 않아 모드 DLL(`InFalsusMods.dll`) 로컬 빌드는 보류 상태다(릴리스·태그 생성 금지).
+- **버전 동기화 상태 (2026-12-09):** Build `26151514`용 `MelonLoader\Il2CppAssemblies\`(144개) 재생성 및 `SignatureDumper` 재덤프(1,859개 타입) 완료. `GameScene._IK` → `GameScene._bl`, `_s._VA` RVA `0x537680` → `0x535EF0` 갱신 후 Release 빌드·단위 테스트(23/23)·실기 기동(Harmony 6/6, NativeHook 2/2, `NewSongInjector` 7단계 정상, 오류 0) 검증 완료.
 - **고정 여부:** 고정 안 됨 — `AutoUpdateBehavior`가 `0`(항상 자동 업데이트)이고 `.acf`가 읽기 전용이 아니면 스팀이 게임을 업데이트할 수 있다. 업데이트되면 Build ID를 먼저 비교하고, `Il2CppAssemblies` 재생성 후 `SignatureDumper`로 재덤프할 것.
 - **DepotDownloader 다운그레이드:** 이 폴더에서 다운그레이드 기록은 찾지 못했다(**미확인**). 버전을 고정하려면 DepotDownloader로 기준 Build ID의 매니페스트를 받아 두고, `.acf`를 읽기 전용으로 바꿔 업데이트를 막는다.
 

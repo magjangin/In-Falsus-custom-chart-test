@@ -2,11 +2,11 @@
 
 In Falsus(lowiro, Unity `6000.3.9f1` x64 / IL2CPP + Obfuz, MelonLoader `0.7.3.0 (net6)`) 커스텀 차트 런타임 주입 및 모딩 프레임워크(`0.1.0-alpha`). Obfuz 파서 후킹 대신 로드된 런타임 구조와 차트 로더(`_s._VA` NativeHook)를 조작한다.
 
-- **핵심 환경:** AppID `3971950` / 경로 `H:\steam\steamapps\common\In Falsus` / 코드 RVA 기준 Build **`25416896` (1.0.4b)** / 설치본 Build **`26151514`** (`Il2CppAssemblies` 재생성 대기, `AutoUpdateBehavior=0`, `.acf` 비읽기전용).
+- **핵심 환경:** AppID `3971950` / 경로 `H:\steam\steamapps\common\In Falsus` / 코드 RVA·설치본 기준 Build **`26151514`** (`Il2CppAssemblies` 재생성·실기 기동 검증 완료, `AutoUpdateBehavior=0`, `.acf` 비읽기전용).
 
 ## 필수 불변 규칙 (Always-On Invariants)
 
-1. **버전 불일치 중 DLL 빌드·릴리스 금지:** 오프셋/RVA(`ChartInjector.ExpectedVaRva = 0x537680`)는 Build `25416896` 기준이다. 작업 전 `.acf` `buildid`를 확인하고, `26151514`용 `Il2CppAssemblies` 재생성 및 `SignatureDumper` 재덤프·시그니처 검증 전까지 모드 DLL 빌드·릴리스·태그 생성을 하지 않는다.
+1. **버전 일치 확인 후 DLL 빌드·릴리스:** 현재 오프셋/RVA(`ChartInjector.ExpectedVaRva = 0x535EF0`)는 Build `26151514` 기준이다. 작업 전 `.acf` `buildid`를 확인하고, 새 빌드로 업데이트된 경우 `Il2CppAssemblies` 재생성 및 `SignatureDumper` 재덤프·시그니처 검증 전까지 모드 DLL 빌드·릴리스·태그 생성을 하지 않는다.
 2. **크래시 유발 시그니처 후킹 금지:** `_Gab`(`ReadOnlySpan<byte>`) 및 `SongInfoContainer._qCA(ref SongInfo, ...)`(`byref` 구조체, `AccessViolationException`)는 후킹하지 않는다. `_s._VA(string)` NativeHook, `_QCA(float)` 등 안전 시그니처를 쓰고 Harmony 패치는 클래스별 `try/catch`로 격리한다(`PatchAll` 혼합 금지).
 3. **IL2CPP Interop / FMOD / 세이브 제약:** `LoadImage` 인터롭 직접 호출 금지(`MissingMethodException`), FMOD는 `Channel.stop` 스트리핑으로 `Sound` 해제로 정지한다. 새 곡 결과는 `GameResultsV4.TryUpdate` NativeHook으로 세이브를 막고 `AudioInjector`는 10344만 가로챈다.
 4. **차트·에셋 주의:** 난이도 플래그(`Minimal=1/Evolved=2/Ultimate=4/Forbidden=8`)는 인덱스가 아니다. `_vaOriginal` C++ 예외 전파 방지를 위해 존재하는 차트 이름만 넘기고, 캐릭터 ID 90+ 및 UI 슬롯 개수 가정을 피한다.

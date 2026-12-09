@@ -259,12 +259,12 @@ namespace InFalsusMods
         }
 
         /// <summary>
-        /// [후킹 2] 플레이 씬(GameScene)에서 메인 BGM 오디오 객체가 로드되는 시점 (_IK)
+        /// [후킹 2] 플레이 씬(GameScene)에서 메인 BGM 오디오 객체가 로드되는 시점 (_bl)
         /// 게임이 씬 시작 시 실제 곡 BGM(_Cg)을 넘겨받는 핵심 메서드입니다.
-        /// 1.0.3 까지는 _dK 였다. 1.0.4b 에서 GameScene 안에 _Cg 를 받는 메서드가 _IK 하나뿐이고
-        /// 위치(클래스 맨 끝)도 같아서 이름만 바뀐 것으로 본다.
+        /// 1.0.3 까지는 _dK, 1.0.4b(Build 25416896)에서는 _IK 였다.
+        /// Build 26151514에서 GameScene 안에 _Cg 를 받는 메서드가 _bl 하나뿐이고 위치도 같아서 이름만 바뀐 것으로 본다.
         /// </summary>
-        [HarmonyPatch(typeof(GameScene), nameof(GameScene._IK))]
+        [HarmonyPatch(typeof(GameScene), nameof(GameScene._bl))]
         private static class Patch_GameScene_LoadBgm
         {
             [HarmonyPostfix]
@@ -280,7 +280,7 @@ namespace InFalsusMods
                     string clipName = __0._d;
                     IntPtr fmodSoundPtr = __0._A;
                     _logger?.Msg("──────────────────────────────────────────────────────────────────────────");
-                    _logger?.Msg($"[BgmHook][Hook:GameScene._IK] 플레이 씬 메인 BGM 로드 완료 (FMOD)");
+                    _logger?.Msg($"[BgmHook][Hook:GameScene._bl] 플레이 씬 메인 BGM 로드 완료 (FMOD)");
                     _logger?.Msg($"  ├ 클립: {ResolveClipName(clipName)} (AssetId: {__0._SUA})");
                     _logger?.Msg($"  ├ 네이티브 FMOD::Sound* 핸들: 0x{fmodSoundPtr.ToInt64():X}");
                     _logger?.Msg($"  └ 오디오 스트림 크기: {__0._VUA:N0} 샘플");
@@ -288,7 +288,7 @@ namespace InFalsusMods
                 }
                 catch (Exception ex)
                 {
-                    _logger?.Error($"[BgmHook][Hook:GameScene._IK] 예외 발생: {ex}");
+                    _logger?.Error($"[BgmHook][Hook:GameScene._bl] 예외 발생: {ex}");
                 }
             }
         }

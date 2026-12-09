@@ -12,12 +12,12 @@
   - `[HarmonyPatch]` (격리 패치):
     - `typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._KI)` (`CharacterUnlocker`)
     - `typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._LI)` (`CharacterUnlocker`)
-    - `typeof(GameScene), nameof(GameScene._IK)` (`BgmHook`)
+    - `typeof(GameScene), nameof(GameScene._bl)` (`BgmHook`, 1.0.4b에서는 `_IK`)
     - `typeof(SongSelectScene), nameof(SongSelectScene._co)` (`BgmHook`)
     - `typeof(_Dg), nameof(_Dg._KiA)` (`BgmHook`)
     - `typeof(SongInfoContainer), nameof(SongInfoContainer._QCA)` (`JacketHook`)
 - **NativeHook 대상 (`MelonLoader.NativeUtils`):**
-  - `ChartInjector`: `Il2Cpp_b._s._VA(string)` (1.0.4b RVA `0x537680`) — 차트 파서 출력(`_R`) 교체
+  - `ChartInjector`: `Il2Cpp_b._s._VA(string)` (Build `26151514` RVA `0x535EF0`; 1.0.4b `0x537680`) — 차트 파서 출력(`_R`) 교체
   - `ResultGuard`: `Il2Cppifapp.Game.Data.GameResultsV4.TryUpdate` — `byref SongInfo` 우회 및 새 곡 점수 세이브 기록 차단
 
 ## 2. 설계 의도와 우회 사유 (Rationale)
