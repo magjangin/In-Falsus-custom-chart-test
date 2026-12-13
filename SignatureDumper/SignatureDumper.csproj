@@ -11,5 +11,7 @@
     <Compile Remove="**\*.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="SignatureDumper.cs" />
+    <Compile Include="SignatureDumper.Analyzer.cs" />
+    <Compile Include="SignatureDumper.Writers.cs" />
   </ItemGroup>
 </Project>

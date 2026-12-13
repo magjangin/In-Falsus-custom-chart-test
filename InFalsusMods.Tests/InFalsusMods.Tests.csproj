@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <Compile Include="..\In Falsus mods\ChartText.cs" Link="ChartText.cs" />
+    <Compile Include="..\In Falsus mods\ChartText.Tempo.cs" Link="ChartText.Tempo.cs" />
+    <Compile Include="..\In Falsus mods\ChartText.Helpers.cs" Link="ChartText.Helpers.cs" />
     <Compile Include="..\In Falsus mods\BmsChart.cs" Link="BmsChart.cs" />
   </ItemGroup>
 
