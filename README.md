@@ -1,3 +1,5 @@
+[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
+
 # In Falsus Custom Chart & Modding Framework
 
 **In Falsus** (제작사: lowiro / Arcaea 제작사) 전용 MelonLoader 기반 커스텀 차트 런타임 주입 및 모딩 프로젝트입니다. (**Pre-alpha WIP `0.1.0-alpha`**, 변경 이력: [CHANGELOG.md](CHANGELOG.md))
