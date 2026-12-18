@@ -1,4 +1,4 @@
-[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
+[한국어](../docs/README.md) · [English](README.md) · [日本語](../docs-ja/README.md) · [简体中文](../docs-zh-CN/README.md)
 
 > This is a translation of the Korean document.
 
@@ -10,12 +10,12 @@ Target: `H:\steam\steamapps\common\In Falsus` · lowiro (developer of Arcaea) ·
 
 | Document | Contents |
 |---|---|
-| **[01. Chart Format & Assets](01-차트-포맷과-에셋.en.md)** | Text authoring format, `.spc` binary, StreamingAssets mapping, jacket swap, background video (BGA), new song slot research |
-| **[02. Runtime Chart Injection ★](02-런타임-차트-주입.en.md)** | **Core of custom charts.** Note replacement & lane manipulation, parser output swap (`_VA` native hook), and note field meanings |
-| **[03. Judgment · Audio · Saves](03-판정-오디오-세이브.en.md)** | Judgment window manipulation, playback clock, save data, story |
-| **[04. Hooking Pitfalls & Performance](04-후킹-함정과-성능.en.md)** | Crash-inducing hook patterns, lies of dump stubs, frame drops, interop wrapper pitfalls |
-| **[05. Character · Skill Unlocks & Architecture](05-캐릭터-스킬-해금과-아키텍처.en.md)** | Character select layer, unlock hooking, skill manipulation, mod architecture |
-| **[06. Custom Charts — BMS ★](06-커스텀-채보-작성.en.md)** | Writing hwa charts in BMS — what works now (skeleton), what's decided, what's next |
+| **[01. Chart Format & Assets](01-차트-포맷과-에셋.md)** | Text authoring format, `.spc` binary, StreamingAssets mapping, jacket swap, background video (BGA), new song slot research |
+| **[02. Runtime Chart Injection ★](02-런타임-차트-주입.md)** | **Core of custom charts.** Note replacement & lane manipulation, parser output swap (`_VA` native hook), and note field meanings |
+| **[03. Judgment · Audio · Saves](03-판정-오디오-세이브.md)** | Judgment window manipulation, playback clock, save data, story |
+| **[04. Hooking Pitfalls & Performance](04-후킹-함정과-성능.md)** | Crash-inducing hook patterns, lies of dump stubs, frame drops, interop wrapper pitfalls |
+| **[05. Character · Skill Unlocks & Architecture](05-캐릭터-스킬-해금과-아키텍처.md)** | Character select layer, unlock hooking, skill manipulation, mod architecture |
+| **[06. Custom Charts — BMS ★](06-커스텀-채보-작성.md)** | Writing hwa charts in BMS — what works now (skeleton), what's decided, what's next |
 
 ## 0. Conclusion — Easier Than It Looks
 
@@ -24,7 +24,7 @@ Only song audio requires going one layer deeper (lowiro native layer).
 
 | Area | Status | Difficulty |
 |---|---|---|
-| **Song Audio** | `sam/` uses per-file encryption so file swap **failed**. Opened plaintext OGG in game FMOD via `ignoresetfilesystem` and injected via `_IF._NGA` hook — **verified working** (through progress bar & result screen) | **Medium** — [Doc 03](03-판정-오디오-세이브.en.md) Ch. 2 |
+| **Song Audio** | `sam/` uses per-file encryption so file swap **failed**. Opened plaintext OGG in game FMOD via `ignoresetfilesystem` and injected via `_IF._NGA` hook — **verified working** (through progress bar & result screen) | **Medium** — [Doc 03](03-판정-오디오-세이브.md) Ch. 2 |
 | Save Data | Plaintext MemoryPack | Easy |
 | Story Scripts | Plaintext DSL, `Game.NovelEngine` 0% obfuscation | Easy |
 | Data Structs (Cards/Songs/Encounters) | 100% field names preserved | Easy |
@@ -98,7 +98,7 @@ Passing `--all` dumps everything including Unity/BCL into `Decompiled_Full/`.
 437 types were recovered in this game alone (1,369 -> 1,828). Consequently, **types you look for may live in unexpected filenames** like `_Dg` -> `_Dg__2.cs` or `_IA` -> `_IA__2.cs`, so verify with `grep -rn "class _Dg"`.
 
 Dump stubs contain signatures only, with no method bodies. (Early `SignatureDumper` omitted `static` modifiers on properties, which was restored in the 2026-11-30 patch, and cross-assembly filename collisions are now prevented.)
-See [Doc 04](04-후킹-함정과-성능.en.md) first for detailed caveats.
+See [Doc 04](04-후킹-함정과-성능.md) first for detailed caveats.
 
 When you need method bodies, decompile the interop assembly directly:
 
@@ -138,7 +138,7 @@ Based on 1,369 types / 17,416 members total (initial dump):
 | Date | buildid | Status / Impact |
 |---|---|---|
 | 2026-09-10 13:33 | `25207111` | **No obfuscated name changes.** Only 1 of 1,828 dump files changed (`Il2Cpp_J/_lF.cs`: removed 2 static methods `_DhA`/`_ehA` from FMOD ChannelGroup helper) |
-| 2026-09-19 ~ 09-20 | `25416896` (Game 1.0.4b, **code/RVA baseline**) | **Obfuscated names changed** — `GameScene._dK` disappeared, breaking `BgmHook` patch; renamed to `GameScene._IK(_Cg)` with same signature — hook verified working (`SongSelectScene._co` survived). `Game.Audio` `_IF._ZSA`, `_IF._ctA`, `_Cg`, `_zf._uFA` kept same names (`ilspycmd` verified). Replaced `ifapp_fmod_native.dll`, `sam/` 12,085 -> 10,346 (all unmapped leftovers deleted, [Doc 01](01-차트-포맷과-에셋.en.md) Ch. 4). `ChartInjector` `_s._VA` baseline RVA `0x537680` |
+| 2026-09-19 ~ 09-20 | `25416896` (Game 1.0.4b, **code/RVA baseline**) | **Obfuscated names changed** — `GameScene._dK` disappeared, breaking `BgmHook` patch; renamed to `GameScene._IK(_Cg)` with same signature — hook verified working (`SongSelectScene._co` survived). `Game.Audio` `_IF._ZSA`, `_IF._ctA`, `_Cg`, `_zf._uFA` kept same names (`ilspycmd` verified). Replaced `ifapp_fmod_native.dll`, `sam/` 12,085 -> 10,346 (all unmapped leftovers deleted, [Doc 01](01-차트-포맷과-에셋.md) Ch. 4). `ChartInjector` `_s._VA` baseline RVA `0x537680` |
 | Checked 2026-11-15 | `26151514` (**currently installed**) | Installed build updated via Steam auto-update. **`MelonLoader\Il2CppAssemblies\` not yet regenerated**, so mod DLL local build & in-game RVA/symbol re-verification pending |
 
 ### Always Launch the Game via Steam
@@ -154,4 +154,4 @@ Launching via `steam://rungameid/3971950` or the Steam library works normally (v
 3. Re-run `SignatureDumper.exe`
 4. Inspect only changed locations with `diff -rq <backup> Decompiled`
 
-If you skip step 2 and run step 3 without backing up, you lose any way to see what shifted. Thanks to this procedure, we overturned a false diagnosis of "the update broke the mod" in 1 minute — only 1 file had changed, and the real culprit was a [hooking crash](04-후킹-함정과-성능.en.md).
+If you skip step 2 and run step 3 without backing up, you lose any way to see what shifted. Thanks to this procedure, we overturned a false diagnosis of "the update broke the mod" in 1 minute — only 1 file had changed, and the real culprit was a [hooking crash](04-후킹-함정과-성능.md).
