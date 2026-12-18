@@ -1,6 +1,6 @@
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-> This is a translation of the Korean README. Linked documents are written in Korean.
+> This is a translation of the Korean README.
 
 # In Falsus Custom Chart & Modding Framework
 
@@ -16,9 +16,9 @@ In an IL2CPP runtime environment with obfuscation (Obfuz) applied, instead of ho
 
 ### 1. Custom chart injection (`ChartInjector`, `BmsChart`) ★
 - **Native hook on the chart loader:** A MelonLoader `NativeHook` is placed on `_s._VA`, which reads chart files, and replaces the parser output (note and event lists) wholesale. The loader (`_Ib`) then recalculates the judgment lanes, judgment windows and even the song end time.
-- **Dedicated to the new song hwa custom:** `hwa/hwa0.bms` to `hwa3.bms` (one per difficulty). Charts are written with an in-house BMS editor, and note types are distinguished by WAV file name — currently only the bottom (short note / hold) skeleton exists; sky notes are still being designed ([document 06](docs/06-커스텀-채보-작성.md)).
+- **Dedicated to the new song hwa custom:** `hwa/hwa0.bms` to `hwa3.bms` (one per difficulty). Charts are written with an in-house BMS editor, and note types are distinguished by WAV file name — currently only the bottom (short note / hold) skeleton exists; sky notes are still being designed ([document 06](docs/06-커스텀-채보-작성.en.md)).
 - **Score record blocking (`ResultGuard`):** Results for the new song are not saved.
-- **Text dump of all 283 original charts:** The meaning of every note field was investigated and documented (chapter 9 of [document 02](docs/02-런타임-차트-주입.md)).
+- **Text dump of all 283 original charts:** The meaning of every note field was investigated and documented (chapter 9 of [document 02](docs/02-런타임-차트-주입.en.md)).
 - Early experiments (2026-09-10): directly modified the loaded runtime structure (`LogicalNotePlayer._ve`) to replace notes and move lanes, and identified the separation between rendering (`_Ce`/`_de`) and judgment lanes (`_He`/`_ie`).
 
 ### 2. Decoding the dynamic lane transformation gimmick (`lane(ms, mask, flag)`)
@@ -38,7 +38,7 @@ In an IL2CPP runtime environment with obfuscation (Obfuz) applied, instead of ho
 
 ### 5. Precise audio & jacket detection system (`BgmHook`, `JacketHook`)
 - Automatically decoded cache of `StreamingAssetsMapping` GUID ↔ logical file names (10,346 files such as `.wav`/`.spc`).
-- Song audio files are encrypted files decrypted by lowiro's native layer (`ifapp_fmod_native`), so they cannot be added by replacing files (measured 2026-09-23) — chapter 2 of [document 03](docs/03-판정-오디오-세이브.md).
+- Song audio files are encrypted files decrypted by lowiro's native layer (`ifapp_fmod_native`), so they cannot be added by replacing files (measured 2026-09-23) — chapter 2 of [document 03](docs/03-판정-오디오-세이브.en.md).
 - Arming trigger based on the safe `_QCA(float)` (playback bar progress) instead of `_qCA` (a byref struct), which risks crashes.
 - Identified the precise audio playback clock (`_Dg._miA` - a negative lead-in clock) and the chart end time constants (the `_xe` family).
 
@@ -54,12 +54,12 @@ Detailed research and measurement results for the project are organized in the `
 
 | Document | Contents |
 |---|---|
-| **[01. Chart format and assets](docs/01-차트-포맷과-에셋.md)** | Text authoring format, `.spc` binary, 4-key/3-key `lane` gimmick, StreamingAssets mapping |
-| **[02. Runtime chart injection ★](docs/02-런타임-차트-주입.md)** | **The core of custom charts.** Direct modification of runtime data structures and the separation of rendering/judgment |
-| **[06. Custom charts — BMS ★](docs/06-커스텀-채보-작성.md)** | How to write hwa charts in BMS, and the next steps |
-| **[03. Judgment · audio · saves](docs/03-판정-오디오-세이브.md)** | Judgment window manipulation, precise playback clock, MemoryPack saves, story |
-| **[04. Hooking pitfalls and performance](docs/04-후킹-함정과-성능.md)** | Preventing `byref` value type trampoline crashes, dump stub pitfalls, frame drop optimization |
-| **[05. Character · skill unlocks and architecture](docs/05-캐릭터-스킬-해금과-아키텍처.md)** | Character select layer, unlock hooking, skill manipulation structure |
+| **[01. Chart format and assets](docs/01-차트-포맷과-에셋.en.md)** | Text authoring format, `.spc` binary, 4-key/3-key `lane` gimmick, StreamingAssets mapping |
+| **[02. Runtime chart injection ★](docs/02-런타임-차트-주입.en.md)** | **The core of custom charts.** Direct modification of runtime data structures and the separation of rendering/judgment |
+| **[06. Custom charts — BMS ★](docs/06-커스텀-채보-작성.en.md)** | How to write hwa charts in BMS, and the next steps |
+| **[03. Judgment · audio · saves](docs/03-판정-오디오-세이브.en.md)** | Judgment window manipulation, precise playback clock, MemoryPack saves, story |
+| **[04. Hooking pitfalls and performance](docs/04-후킹-함정과-성능.en.md)** | Preventing `byref` value type trampoline crashes, dump stub pitfalls, frame drop optimization |
+| **[05. Character · skill unlocks and architecture](docs/05-캐릭터-스킬-해금과-아키텍처.en.md)** | Character select layer, unlock hooking, skill manipulation structure |
 
 ---
 

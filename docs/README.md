@@ -1,3 +1,5 @@
+[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
+
 # In Falsus 모딩 문서
 
 대상: `H:\steam\steamapps\common\In Falsus` · lowiro(Arcaea 제작사) · 최종 실측 2026-09-10
